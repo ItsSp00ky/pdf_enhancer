@@ -1,6 +1,7 @@
 name: CI
 
-# Builds and tests every push to a branch and every pull request; publishes nothing.
+# Builds and tests every push to a branch and every pull request, and keeps the
+# builds as downloadable artifacts for 14 days. Publishes no release.
 on:
   push:
     branches: ['**']
@@ -17,7 +18,20 @@ jobs:
           sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build -j$(nproc)
-      - run: ctest --test-dir build --output-on-failure
+      - name: Run tests
+        run: |
+          set -o pipefail
+          ctest --test-dir build --output-on-failure 2>&1 | tee ctest.log || { grep -E 'FAIL' ctest.log | sed 's/^/::error::/'; exit 1; }
+      - name: Package
+        run: |
+          mkdir -p package
+          cp build/pdf_enhancer_cpp package/pdf-enhancer
+          cp scanner.png README.md LICENSE package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-enhancer-linux-x86_64-ubuntu-24.04
+          path: package/
+          retention-days: 14
 
   windows:
     runs-on: windows-latest
@@ -42,4 +56,22 @@ jobs:
         shell: powershell
         run: |
           $env:PATH = "C:/tools/opencv/build/x64/vc16/bin;$env:PATH"
-          ctest --test-dir build -C Release --output-on-failure
+          $log = ctest --test-dir build -C Release --output-on-failure 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $log
+          # Test output is visible only to signed-in users; failures also become public annotations.
+          $log -split "`n" | Where-Object { $_ -match 'FAIL|Exit code|not found|0xc0000' } | ForEach-Object { Write-Output "::error::$($_.Trim())" }
+          exit $code
+      - name: Package
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory package | Out-Null
+          Copy-Item build/Release/pdf_enhancer_cpp.exe package/PDF_Enhancer.exe
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations package/PDF_Enhancer.exe
+          Copy-Item (Get-ChildItem C:/tools/opencv/build/x64/vc16/bin -Filter "opencv_world*.dll" | Where-Object { $_.Name -notmatch 'd\.dll$' } | Select-Object -First 1).FullName package/
+          Copy-Item scanner.png, scanner.ico, README.md, LICENSE package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-enhancer-windows-x64
+          path: package/
+          retention-days: 14
