@@ -1,0 +1,35 @@
+{
+  "model": "auto",
+  "effort": "high",
+  "concurrency": 3,
+  "maxAgents": 20,
+  "minFreeMb": 1500,
+  "staggerSeconds": 30,
+  "timeout": "40m",
+  "sandbox": false,
+  "skipPermissions": false,
+  "agyMode": "accept-edits",
+  "agySettings": {
+    "permissions": {
+      "allow": ["command(regex:^{{drive}}( [^;&|`$<>\\n]*)?$)"],
+      "deny": ["command(regex:^(git|gh|ssh|scp|curl|wget|rm|mv|cp|ln|sudo|kill|pkill|uv|pip|pip3|npm|npx|node|python|python3|bash|sh|chmod|chown|dd|xdotool|agy|claude)( .*)?$)"]
+    }
+  },
+  "setup": {
+    "cwd": "../..",
+    "start": ["uv", "run", "--with", "pikepdf", "python", ".claude/agy-scenarios/sandbox.py", "start", "--name", "{{id}}", "--root", "{{runDir}}/sandboxes"],
+    "stop": ["uv", "run", "--with", "pikepdf", "python", ".claude/agy-scenarios/sandbox.py", "stop", "--workdir", "{{workdir}}"]
+  },
+  "protect": { "git": ["../.."], "files": ["../../main.py"], "trees": ["../../tests"] },
+  "preamble": "common.md",
+  "personas": [
+    { "id": "student", "brief": "personas/student.md" },
+    { "id": "office-worker", "brief": "personas/office-worker.md" },
+    { "id": "a4-archivist", "brief": "personas/a4-archivist.md" },
+    { "id": "letter-user", "brief": "personas/letter-user.md" },
+    { "id": "impatient", "brief": "personas/impatient.md" },
+    { "id": "keyboard-only", "brief": "personas/keyboard-only.md" },
+    { "id": "hostile-files", "brief": "personas/hostile-files.md" },
+    { "id": "path-attacker", "brief": "personas/path-attacker.md" }
+  ]
+}

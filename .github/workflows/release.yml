@@ -50,7 +50,9 @@ jobs:
 
   build-linux:
     name: Build Linux Executable (x86_64)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Python 3.12; an older system makes a binary that runs on more systems
+    env:
+      UV_PYTHON: /usr/bin/python3  # its Tk draws smooth text; the one in uv's own Python does not
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -58,15 +60,12 @@ jobs:
       - name: Install system dependencies (Tkinter & X11)
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk libtk8.6 libgl1 libglib2.0-0
+          sudo apt-get install -y python3-tk libpython3.12 libgl1 libglib2.0-0
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-
-      - name: Set up Python
-        run: uv python install 3.13
 
       - name: Install dependencies
         run: uv sync --all-groups

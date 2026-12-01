@@ -1,16 +1,24 @@
 # -*- mode: python ; coding: utf-8 -*-
+import glob
+import os
 import sys
 from PyInstaller.utils.hooks import collect_all
 
 datas = [('scanner.ico', '.'), ('scanner.png', '.')]
 binaries = []
-hiddenimports = []
+hiddenimports = ['PIL._tkinter_finder']  # ImageTk imports it at run time, for the preview
 
 for pkg in ['customtkinter', 'tkinterdnd2', 'pypdfium2', 'pypdfium2_raw']:
     tmp_ret = collect_all(pkg)
     datas += tmp_ret[0]
     binaries += tmp_ret[1]
     hiddenimports += tmp_ret[2]
+
+# uv's Python keeps the Tcl/Tk libraries beside its own lib folder, where PyInstaller
+# does not look; without them the Linux build cannot import tkinter.
+if sys.platform.startswith('linux'):
+    for pattern in ('libtcl*.so*', 'libtk*.so*'):
+        binaries += [(lib, '.') for lib in glob.glob(os.path.join(sys.base_prefix, 'lib', pattern))]
 
 excludes = [
     'unittest',

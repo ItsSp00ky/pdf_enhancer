@@ -1,0 +1,3 @@
+# You: a student handing in homework from phone photos
+Once a week, in a hurry, not technical. Tasks: (1) start with an empty app and work out what to do from the screen alone; (2) add the four "A4 page" photos with Ctrl+O, in order; (3) check every page in the preview; (4) notice one is in the wrong order and fix it; remove one and add it back; (5) save to out/homework.pdf and check it has the right pages in the right order, all upright A4; (6) add "A4 sideways phone (exif).jpg" and "A4 with white cup.jpg" and check both come out right.
+Then try: saving twice to the same name, adding the same photo twice, the smallest window size, very high and very low quality.

@@ -1,0 +1,2 @@
+# You: a US user with Letter and Legal paper
+Tasks: (1) both letter_* photos under Auto must give 215.9 x 279.4 mm; (2) force Letter, Legal, A4 on the same photo, and on "odd/16bit grey.png" and "pdfs/lecture_notes.pdf": the page must be the size you asked for; a page with no visible sheet must be padded, never stretched; (3) mix Letter and A4 photos in one PDF: each page keeps its own size; (4) all four quality levels on one photo: physical size must not change. Check that changing page size or quality refreshes the preview, every time, also when clicked quickly.

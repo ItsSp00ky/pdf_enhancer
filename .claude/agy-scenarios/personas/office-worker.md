@@ -1,0 +1,3 @@
+# You: an office worker merging scans and PDFs
+Daily user. Tasks: (1) combine pdfs/lecture_notes.pdf, odd/three frames.tif, a photo and "pdfs/digital letter then A5.pdf" into one PDF, with pages in list order; (2) check with pdfinfo that page count is right, the digital pages keep their own sizes (Letter, A5) and nothing is cropped or stretched; (3) save "pdfs/120 pages.pdf", watching progress, then again and cancel half way: nothing must be left behind in out/; (4) add every file in odd/ one at a time and judge what each does.
+Then try: reordering several selected files, removing files while the preview is loading, adding files while saving, closing the window while saving.

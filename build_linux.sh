@@ -6,6 +6,12 @@ cd "$SCRIPT_DIR"
 
 echo "Building PDF Enhancer standalone binary for Linux..."
 
+# The system's Tk draws smooth text; the one in uv's own Python does not.
+if /usr/bin/python3 -c 'import tkinter' &>/dev/null; then
+    export UV_PYTHON=/usr/bin/python3
+fi
+# Debian and Ubuntu: PyInstaller also needs the libpython3.x package of that Python.
+
 if command -v uv &>/dev/null; then
     uv sync --all-groups
     uv run pyinstaller main.spec

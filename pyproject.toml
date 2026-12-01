@@ -10,7 +10,7 @@ requires-python = ">=3.9"
 dependencies = [
     "pypdfium2>=4.0",       # Lightweight PDF rendering engine (PDFium)
     "numpy>=1.26",
-    "pillow>=9.2",          # ImageOps, transforms, filtering, 1-bit CCITT G4 PDF save
+    "pillow>=10.0",         # ImageOps, transforms, filtering, 1-bit CCITT G4 PDF save
     "customtkinter>=5.2",
     "tkinterdnd2>=0.4",
 ]

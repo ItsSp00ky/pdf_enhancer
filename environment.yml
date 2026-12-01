@@ -4,11 +4,10 @@ channels:
   - defaults
 dependencies:
   - python>=3.10,<3.14
-  - pymupdf>=1.24
-  - opencv>=4.8
   - numpy>=1.26
-  - pillow>=9.2
+  - pillow>=10.0
   - pip
   - pip:
+    - pypdfium2>=4.0
     - customtkinter>=5.2
     - tkinterdnd2>=0.4
