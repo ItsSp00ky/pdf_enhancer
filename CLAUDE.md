@@ -56,8 +56,6 @@ cmake --build build --config Release -j$(nproc)
 
 `ctest --test-dir build --output-on-failure` (needs no display). `PDFE_SAMPLE=/path/to/photos.pdf build/engine_test` also checks a real PDF of A4 photos.
 
-The Python version on `main` has the same pipeline; keep the two in step.
-
 ## Conventions
 
 - Keep all business logic and image transformation in `DocumentProcessor`, keeping `MainWindow` focused on UI and threading.
