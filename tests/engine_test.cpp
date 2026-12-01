@@ -176,8 +176,10 @@ int main(int argc, char** argv) {
     check("old output kept after a failure and a cancel", old.readAll() == before);
     old.close();
     check("source never overwritten", dp::convert({a}, 150, dp::kAuto, a).error.contains("overwrite"));
+#ifndef Q_OS_WIN  // on Windows QFile::link makes a .lnk shortcut, which is a file of its own
     QFile::link(a, dir.filePath("link.png"));
     check("not through a link either", dp::convert({a}, 150, dp::kAuto, dir.filePath("link.png")).error.contains("overwrite"));
+#endif
     check("no partial files left", QDir(dir.path()).entryList({"*.part"}, QDir::Files | QDir::Hidden).isEmpty());
     check("missing file named", dp::convert({dir.filePath("gone.pdf")}, 150, dp::kAuto, out).error == "gone.pdf can't be found. It may have been moved or deleted.");
 
