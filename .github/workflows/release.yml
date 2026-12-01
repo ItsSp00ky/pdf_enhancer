@@ -32,7 +32,7 @@ jobs:
           host: "windows"
           target: "desktop"
           arch: "win64_msvc2022_64"
-          modules: "qtpdf"
+          modules: "qtpdf qtimageformats"
 
       - name: Ensure Qt6_DIR is set
         shell: powershell
@@ -120,6 +120,9 @@ jobs:
 
       - name: Build C++ Linux Binary
         run: cmake --build build --config Release -j$(nproc)
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
 
       - name: Package Linux & Fedora Release Tarballs
         run: |

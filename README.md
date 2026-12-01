@@ -55,18 +55,27 @@ The application runs **100% locally and offline** on your machine—ensuring com
 * **⚡ Native C++ Performance:** Instant startup and fast multi-threaded document processing powered by Qt Concurrent and OpenCV.
 * **🎨 High-Contrast Document Cleaning:** Automatically converts dark, shadowed, or yellowed paper backgrounds into pure white while preserving crisp text.
 * **📐 4-Point Geometry Deskewing:** Automatically detects document paper boundaries, crops background clutter, and straightens tilted scans.
+* **📏 True Page Size:** Recovers the sheet's real proportions from the photo, even when the camera was tilted, and outputs A4, Letter or Legal automatically, or the size you choose (A4, Letter, Legal, A5, Original).
 * **📁 Drag & Drop + Multi-File Support:** Drag and drop files directly onto the window. Supports combining loose images (JPG, PNG, TIFF, BMP) and multi-page PDFs into a single unified PDF.
-* **👁️ Interactive Preview:** Preview the deskewed and enhanced result of the first page with real-time resolution and DPI feedback.
-* **📦 Resolution Control:** Select your target scan quality from 100 to 400 DPI with calibrated filter scaling.
+* **👁️ Live Preview:** Page through the enhanced result of every page before saving.
+* **📦 Resolution Control:** Four quality levels (100, 200, 300, 400 DPI) with calibrated filter scaling.
+* **⌨️ Keyboard Friendly:** Ctrl+O add, Ctrl+S save, Esc cancel, Alt+Left/Right turn pages, Alt+Up/Down and Delete in the file list. Light and dark mode follow the system.
 * **🔒 100% Offline & Private:** All processing happens entirely in memory on your local CPU.
 
 ---
 
 ## 🖼️ Preview
 
-<div align="center">
-  <img width="696" alt="PDF Enhancer Screenshot" src="https://github.com/user-attachments/assets/915e355c-9925-4e09-b4af-7b946dba6345" />
-</div>
+Handwritten notes on A4, photographed at an angle on a desk, and the pages PDF Enhancer made from them: straight, cropped, black and white, and still A4.
+
+![Two phone photos of a tilted A4 page, and the clean pages made from them](docs/before_after.jpg)
+
+<table>
+  <tr>
+    <td><img src="docs/app_light.png" alt="PDF Enhancer in light mode, previewing page 7 of a 7-page PDF of photos"></td>
+    <td><img src="docs/app_dark.png" alt="PDF Enhancer in dark mode, previewing the same page"></td>
+  </tr>
+</table>
 
 ---
 
@@ -76,7 +85,7 @@ The application runs **100% locally and offline** on your machine—ensuring com
 
 - **C++ Compiler:** MSVC (Visual Studio 2022) on Windows, GCC 11+ or Clang on Linux
 - **CMake:** Version 3.21 or newer
-- **Qt 6:** Modules `Core`, `Gui`, `Widgets`, `PrintSupport`, `Pdf`, `Concurrent`
+- **Qt 6:** Modules `Core`, `Gui`, `Widgets`, `Pdf`, `Concurrent`; the `imageformats` plugins (Qt Image Formats) to read TIFF
 - **OpenCV:** 4.x
 
 ---
@@ -110,11 +119,11 @@ The application runs **100% locally and offline** on your machine—ensuring com
    - **Ubuntu / Debian:**
      ```bash
      sudo apt-get update
-     sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev
+     sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev qt6-image-formats-plugins
      ```
    - **Fedora:**
      ```bash
-     sudo dnf install -y cmake gcc-c++ qt6-qtbase-devel qt6-qtpdf-devel opencv-devel
+     sudo dnf install -y cmake gcc-c++ qt6-qtbase-devel qt6-qtpdf-devel opencv-devel qt6-qtimageformats
      ```
    - **Arch Linux:**
      ```bash
@@ -127,6 +136,11 @@ The application runs **100% locally and offline** on your machine—ensuring com
    ./scripts/build_linux.sh
    ```
 
+3. **Run the tests:**
+   ```bash
+   ctest --test-dir build --output-on-failure
+   ```
+
 ---
 
 ## 📂 Project Layout
@@ -136,7 +150,10 @@ pdf_enhancer/
 ├── src/
 │   ├── main.cpp                # Application entry point
 │   ├── MainWindow.h/.cpp       # Qt 6 UI implementation & drag-and-drop
-│   └── DocumentProcessor.h/.cpp # OpenCV geometry deskewing & PDF rendering
+│   ├── DocumentProcessor.h/.cpp # OpenCV page detection, cleaning & PDF output
+│   └── PageShape.h             # True page proportions and paper sizes (no Qt/OpenCV)
+├── tests/                      # ctest: geometry and engine tests on synthetic photos
+├── docs/                       # README images
 ├── scripts/
 │   ├── build.ps1               # Windows build helper script
 │   ├── release.ps1             # Windows deployment (windeployqt + zip)

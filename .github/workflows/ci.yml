@@ -1,0 +1,45 @@
+name: CI
+
+# Builds and tests every push to a branch and every pull request; publishes nothing.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt 6, OpenCV, CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build -j$(nproc)
+      - run: ctest --test-dir build --output-on-failure
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: "windows"
+          target: "desktop"
+          arch: "win64_msvc2022_64"
+          modules: "qtpdf qtimageformats"
+      - name: Install OpenCV
+        shell: powershell
+        run: choco install opencv --yes
+      - name: Build
+        shell: powershell
+        run: |
+          cmake -S . -B build -DOpenCV_DIR="C:/tools/opencv/build"
+          cmake --build build --config Release
+      - name: Run tests
+        shell: powershell
+        run: |
+          $env:PATH = "C:/tools/opencv/build/x64/vc16/bin;$env:PATH"
+          ctest --test-dir build -C Release --output-on-failure
