@@ -19,7 +19,7 @@
 > [!NOTE]
 > **🚀 v2.0 C++ Rewrite:** Starting with version 2.0, PDF Enhancer has been completely rewritten in **C++ and Qt 6** for instant startup, multi-threaded performance, and native binaries.
 > 
-> *Looking for the legacy Python version?* It is preserved and maintained on the **[`python-legacy`](https://github.com/ItsSp00ky/pdf_enhancer/tree/python-legacy)** branch.
+> *Looking for the Python version?* It is maintained on the **[`main`](https://github.com/ItsSp00ky/pdf_enhancer/tree/main)** branch, with the same page detection and the same interface.
 
 ---
 
