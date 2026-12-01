@@ -69,9 +69,17 @@ cd pdf_enhancer
 ---
 
 ## 🖼️ Preview
-<img width="696" height="562" alt="Screenshot 2026-02-13 201217" src="https://github.com/user-attachments/assets/915e355c-9925-4e09-b4af-7b946dba6345" />
 
-![1769518501744](https://github.com/user-attachments/assets/2be2a9d0-371d-4fa4-93a0-2c83b73ac876)
+Handwritten notes on A4, photographed at an angle on a desk, and the pages PDF Enhancer made from them: straight, cropped, black and white, and still A4.
+
+![Two phone photos of a tilted A4 page, and the clean pages made from them](docs/before_after.jpg)
+
+<table>
+  <tr>
+    <td><img src="docs/app_light.png" alt="PDF Enhancer in light mode, previewing page 7 of a 7-page PDF of photos"></td>
+    <td><img src="docs/app_dark.png" alt="PDF Enhancer in dark mode, previewing the same page"></td>
+  </tr>
+</table>
 
 ---
 

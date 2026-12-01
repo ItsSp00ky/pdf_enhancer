@@ -48,7 +48,7 @@ No activation step is needed: `uv run` resolves `.venv/` itself. If you prefer a
 
 **`process_single_page()`** is the whole CV algorithm (Pillow and NumPy only):
 1. `find_page_quad()` downscales to 800px height (never upscales); corners are scaled back and the warp is applied to the full-res original.
-2. Vectorized RGB/HSV "white-ish" mask (`V >= 100` and `S <= 60`) + open/close morphology via Pillow's C filters, then only the largest connected region.
+2. Vectorized RGB/HSV "white-ish" mask (`V >= 100` and `S <= 60`) + open/close morphology via Pillow's C filters, then only the largest connected region. Its holes (writing, tables) are filled and a 15 px opening cuts thin bridges to bright things beside it, such as a desk mat's pattern; if that leaves no sheet, the uncut region is tried.
 3. Graham scan convex hull + Douglas-Peucker at 2% of perimeter; accepted only if it has exactly 4 points, covers >15% of the frame, **and** does not reach two or more frame corners (a digital PDF, a flatbed scan, the bright half of a picture).
 4. `page_aspect()` recovers the sheet's true proportions from the perspective. Never size the output from the photographed edge lengths: a tilted camera foreshortens them (issue #16). Auto snaps to A4/Letter/Legal within `SNAP_TOLERANCE`, unless the sheet runs out of the frame.
 5. `warp_page()` uses `Transform.PERSPECTIVE`. `Transform.QUAD` is bilinear and bends the contents.

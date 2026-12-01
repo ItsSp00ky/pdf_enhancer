@@ -158,13 +158,11 @@ def warp_page(img_pil, rect, out_size):
                              resample=Image.Resampling.BICUBIC)
 
 
-def largest_region_points(mask):
-    """Outline points of the biggest 4-connected region of a boolean mask."""
+def region_runs(mask):
+    """Horizontal runs (row, start, end) of a boolean mask, and the 4-connected region each belongs to."""
     edges = np.diff(np.pad(mask, ((0, 0), (1, 1))).astype(np.int8), axis=1)
     ys, starts = np.nonzero(edges == 1)
     ends = np.nonzero(edges == -1)[1]
-    if len(ys) == 0:
-        return np.empty((0, 2), np.float32)
 
     # Union-find over horizontal runs, joining runs that overlap the row above.
     parent = list(range(len(ys)))
@@ -185,38 +183,39 @@ def largest_region_points(mask):
             parent[root(j)] = root(i)
             j += 1
 
-    roots = np.array([root(i) for i in range(len(ys))])
-    keep = roots == np.bincount(roots, weights=ends - starts).argmax()
-    ys, starts, ends = ys[keep], starts[keep], ends[keep]
+    return ys, starts, ends, np.array([root(i) for i in range(len(ys))], dtype=int)
+
+
+def region_mask(mask, pick):
+    """Only the regions of a mask that pick(regions, run lengths) selects."""
+    ys, starts, ends, regions = region_runs(mask)
+    marks = np.zeros((mask.shape[0], mask.shape[1] + 1), np.int8)
+    if len(ys):
+        keep = pick(regions, ends - starts)
+        marks[ys[keep], starts[keep]] = 1
+        marks[ys[keep], ends[keep]] = -1
+    return np.cumsum(marks, axis=1)[:, :-1] > 0
+
+
+def largest_region(mask):
+    return region_mask(mask, lambda regions, lengths: regions == np.bincount(regions, weights=lengths).argmax())
+
+
+def without_holes(mask):
+    """Fill everything the mask encloses: writing and tables inside a sheet."""
+    outside = region_mask(np.pad(~mask, 1, constant_values=True), lambda regions, lengths: regions == regions[0])
+    return ~outside[1:-1, 1:-1]
+
+
+def outline_points(mask):
+    ys, starts, ends, _ = region_runs(mask)
     return np.concatenate([np.column_stack([x, y]) for x in (starts, ends) for y in (ys, ys + 1)]).astype(np.float32)
 
 
-def find_page_quad(img_pil):
-    """Locate the document corners in full-resolution coordinates, or None."""
-    orig_w, orig_h = img_pil.size
-    scale = min(1.0, DETECT_HEIGHT / orig_h)
-    if scale < 1.0:
-        small_w = max(1, int(orig_w * scale))
-        small_h = max(1, int(orig_h * scale))
-        small = img_pil.resize((small_w, small_h), Image.Resampling.BILINEAR)
-    else:
-        small = img_pil
-        small_w, small_h = orig_w, orig_h
-
-    rgb = np.asarray(small.convert("RGB"), dtype=np.float32)
-    max_c = rgb.max(axis=2)
-    min_c = rgb.min(axis=2)
-
-    # Paper mask: V >= 100 and S <= 60 (OpenCV HSV equivalent: [0,0,100] to [180,60,255])
-    mask = (max_c >= 100.0) & ((max_c - min_c) <= (60.0 / 255.0) * max_c)
-
-    mask_img = Image.fromarray(mask.astype(np.uint8) * 255)
-    # Open / Close morphology with 5x5 kernel
-    opened = mask_img.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
-    closed = opened.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
-
-    # Only the biggest bright region: a cup or a second sheet must not stretch the hull.
-    pts = largest_region_points(np.asarray(closed) > 0)
+def region_quad(region):
+    """The four corners of a region shaped like a sheet, or None."""
+    small_h, small_w = region.shape
+    pts = outline_points(region)
     if len(pts) < 4:
         return None
 
@@ -288,7 +287,43 @@ def find_page_quad(img_pil):
     if (np.abs(order_points(approx) - frame).max(axis=1) <= 0.01 * max(small_w, small_h)).sum() >= 2:
         return None
 
-    return approx * [orig_w / small_w, orig_h / small_h]
+    return approx
+
+
+def find_page_quad(img_pil):
+    """Locate the document corners in full-resolution coordinates, or None."""
+    orig_w, orig_h = img_pil.size
+    scale = min(1.0, DETECT_HEIGHT / orig_h)
+    if scale < 1.0:
+        small_w = max(1, int(orig_w * scale))
+        small_h = max(1, int(orig_h * scale))
+        small = img_pil.resize((small_w, small_h), Image.Resampling.BILINEAR)
+    else:
+        small = img_pil
+        small_w, small_h = orig_w, orig_h
+
+    rgb = np.asarray(small.convert("RGB"), dtype=np.float32)
+    max_c = rgb.max(axis=2)
+    min_c = rgb.min(axis=2)
+
+    # Paper mask: V >= 100 and S <= 60 (OpenCV HSV equivalent: [0,0,100] to [180,60,255])
+    mask = (max_c >= 100.0) & ((max_c - min_c) <= (60.0 / 255.0) * max_c)
+
+    mask_img = Image.fromarray(mask.astype(np.uint8) * 255)
+    # Open / Close morphology with 5x5 kernel
+    opened = mask_img.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    closed = opened.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+
+    # Only the biggest bright region: a cup or a second sheet must not stretch the hull.
+    region = largest_region(np.asarray(closed) > 0)
+    # Cut what thin bridges join to it, such as the pattern of a desk mat. Writing is filled in first,
+    # so that a table is not cut up; if the cut leaves no sheet, the region as it was may still be one.
+    solid = Image.fromarray(without_holes(region)).convert("L")
+    cut = np.asarray(solid.filter(ImageFilter.MinFilter(15)).filter(ImageFilter.MaxFilter(15))) > 0
+    quad = region_quad(largest_region(cut))
+    if quad is None:
+        quad = region_quad(region)
+    return None if quad is None else quad * [orig_w / small_w, orig_h / small_h]
 
 
 def binarise(img_pil, dpi):

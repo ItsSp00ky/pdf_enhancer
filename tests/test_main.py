@@ -107,6 +107,26 @@ class PageShape(unittest.TestCase):
         ImageDraw.Draw(img).rectangle((5, 5, 90, 90), fill="white")
         np.testing.assert_allclose(app.order_points(app.find_page_quad(img)), expected, atol=3)
 
+    def test_pattern_touching_the_sheet_does_not_move_the_corners(self):
+        img = photo(A4, tilt=10)
+        expected = app.order_points(app.find_page_quad(img))
+        draw = ImageDraw.Draw(img)
+        x, y = expected[0]
+        draw.rectangle((5, y + 40, x - 60, y + 400), fill="white")  # a bright patch of the desk mat...
+        draw.rectangle((x - 70, y + 200, x + 60, y + 222), fill="white")  # ...joined to the sheet
+        np.testing.assert_allclose(app.order_points(app.find_page_quad(img)), expected, atol=8)
+
+    def test_table_is_not_taken_for_gaps_between_sheets(self):
+        img = photo(A4, tilt=10)
+        expected = app.order_points(app.find_page_quad(img))
+        draw = ImageDraw.Draw(img)
+        (left, top), (right, bottom) = expected[0] + 60, expected[2] - 60
+        for y in np.arange(top, bottom, 40):
+            draw.line((left, y, right, y), fill="black", width=12)
+        for x in np.arange(left, right, 40):
+            draw.line((x, top, x, bottom), fill="black", width=12)
+        np.testing.assert_allclose(app.order_points(app.find_page_quad(img)), expected, atol=8)
+
     def test_order_points_at_45_degrees(self):
         c = math.cos(math.radians(45))
         sheet = np.array([[-100, -141], [100, -141], [100, 141], [-100, 141]]) @ np.array([[c, c], [-c, c]])
