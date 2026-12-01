@@ -19,7 +19,7 @@
 > [!NOTE]
 > **🚀 v2.0 C++ Rewrite:** Starting with version 2.0, PDF Enhancer has been completely rewritten in **C++ and Qt 6** for instant startup, multi-threaded performance, and native binaries.
 > 
-> *Looking for the legacy Python version?* It is preserved and maintained on the **[`python-legacy`](https://github.com/ItsSp00ky/pdf_enhancer/tree/python-legacy)** branch.
+> *Looking for the Python version?* It is maintained on the **[`main`](https://github.com/ItsSp00ky/pdf_enhancer/tree/main)** branch, with the same page detection and the same interface.
 
 ---
 
@@ -35,18 +35,20 @@ The application runs **100% locally and offline** on your machine—ensuring com
 
 ### 🪟 Windows (x64)
 1. Go to the **[Releases](https://github.com/ItsSp00ky/pdf_enhancer/releases)** page.
-2. Download the latest `PDF_Enhancer_v2.0_Windows_x64.zip`.
-3. Extract the ZIP and double-click `pdf_enhancer_cpp.exe` to run.
+2. Download `PDF_Enhancer_<version>_Windows_x64.zip`.
+3. Extract the ZIP and double-click `PDF_Enhancer.exe` inside the folder. Keep the folder together: the program needs the DLLs beside it.
 
-### 🐧 Linux (x86_64)
+### 🐧 Linux (Ubuntu 24.04, x86_64)
 1. Go to the **[Releases](https://github.com/ItsSp00ky/pdf_enhancer/releases)** page.
-2. Download `PDF_Enhancer_v2.0_Linux_x86_64.tar.gz`.
-3. Extract and run:
+2. Download `PDF_Enhancer_<version>_Linux_Ubuntu-24.04_x86_64.tar.gz`.
+3. Install the libraries it uses, extract and run:
    ```bash
-   tar -xzf PDF_Enhancer_v2.0_Linux_x86_64.tar.gz
-   cd pdf-enhancer-linux
-   ./pdf-enhancer
+   sudo apt install libqt6widgets6t64 libqt6pdf6 libopencv-imgproc406t64 qt6-image-formats-plugins
+   tar -xzf PDF_Enhancer_*_Linux_Ubuntu-24.04_x86_64.tar.gz
+   ./pdf-enhancer-linux/pdf-enhancer
    ```
+
+The Linux binary uses the system's Qt and OpenCV, so it runs on Ubuntu 24.04. On Fedora, Arch and other releases, build it from source (below).
 
 ---
 

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A cross-platform (Windows & Linux) desktop application (C++17, Qt 6, OpenCV 4) that transforms photographed or scanned PDFs and images into clean, deskewed, high-contrast, print-ready black-and-white PDFs.
 
-The legacy Python implementation is archived on the [`python-legacy`](https://github.com/ItsSp00ky/pdf_enhancer/tree/python-legacy) branch.
+The Python implementation lives on `main` and has the same pipeline; keep the two in step.
 
 ## Build Commands
 
@@ -55,8 +55,6 @@ cmake --build build --config Release -j$(nproc)
 ## Tests
 
 `ctest --test-dir build --output-on-failure` (needs no display). `PDFE_SAMPLE=/path/to/photos.pdf build/engine_test` also checks a real PDF of A4 photos.
-
-The Python version on `main` has the same pipeline; keep the two in step.
 
 ## Conventions
 
