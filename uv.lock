@@ -353,7 +353,7 @@ dev = [
 requires-dist = [
     { name = "customtkinter", specifier = ">=5.2" },
     { name = "numpy", specifier = ">=1.26" },
-    { name = "pillow", specifier = ">=9.2" },
+    { name = "pillow", specifier = ">=10.0" },
     { name = "pypdfium2", specifier = ">=4.0" },
     { name = "tkinterdnd2", specifier = ">=0.4" },
 ]

@@ -10,9 +10,9 @@
 *Built with:*
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)
-![OpenCV](https://img.shields.io/badge/OpenCV-Computer_Vision-5C3EE8?style=flat&logo=opencv&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-Computer_Vision-013243?style=flat&logo=numpy&logoColor=white)
 ![CustomTkinter](https://img.shields.io/badge/GUI-CustomTkinter-005FB8?style=flat)
-![PyMuPDF](https://img.shields.io/badge/PDF-PyMuPDF-FF0000?style=flat)
+![PDFium](https://img.shields.io/badge/PDF-PDFium-FF0000?style=flat)
 
 </div>
 
@@ -47,7 +47,7 @@ The tool runs **100% locally** on your machine—ensuring complete privacy for y
 Clone and run the automated installer (sets up dependencies, app menu shortcut, and icon):
 ```bash
 git clone https://github.com/ItsSp00ky/pdf_enhancer.git
-cd pdf_enhancer/python_version
+cd pdf_enhancer
 ./install_linux.sh
 ```
 *Note for Fedora users:* If installing manually without the script, install Tkinter via `sudo dnf install python3-tkinter`.
@@ -58,11 +58,12 @@ cd pdf_enhancer/python_version
 
 * **🎨 Professional Enhancement:** Automatically converts shadowed or gray backgrounds into pure white while maintaining crisp, black text using adaptive Gaussian thresholding.
 * **📐 Smart Geometry Correction:** Automatically detects document borders, crops excess background, and straightens tilted (skewed) pages via 4-point perspective transform.
+* **📏 True Page Size:** Recovers the sheet's real proportions from the photo and outputs A4, Letter or Legal automatically, or the size you choose (A4, Letter, Legal, A5, Original).
 * **📁 Drag & Drop + Multi-File Support:** Drag and drop files directly into the window. Seamlessly combine multiple PDFs and images (PNG, JPG, TIFF, BMP) into a single unified output PDF.
 * **🗜️ Ultra-Compact Output:** Saves output using 1-bit CCITT Group 4 fax compression for crisp text with file sizes up to ~20x smaller than standard scans.
-* **👁️ Real-time Preview:** Dedicated preview window lets you inspect the enhanced result of the first page before processing the full document.
+* **👁️ Live Preview:** Page through the enhanced result of every page before saving.
 * **⚡ Multi-threaded Engine:** Background worker threads keep the UI fluid and responsive with real-time page-by-page progress status.
-* **📦 Resolution Control:** Adjustable DPI settings (100–400) to balance scan crispness and processing speed.
+* **📦 Resolution Control:** Four quality levels (100, 200, 300, 400 DPI) to balance scan crispness and processing speed.
 * **🔒 100% Local & Private:** Processes all files entirely offline on your computer.
 
 ---
@@ -85,7 +86,7 @@ If you prefer to run from source or build the executable yourself:
 ```bash
 # 1. Clone the repository
 git clone https://github.com/ItsSp00ky/pdf_enhancer.git
-cd pdf_enhancer/python_version
+cd pdf_enhancer
 
 # 2. Sync dependencies into virtual environment
 uv sync
@@ -130,10 +131,17 @@ python main.py
 
 ## 🚀 Usage
 
-1. **Select Files:** Browse or drag & drop one or more PDF/image files.
-2. **Adjust Quality:** Set your desired Scan Quality (DPI) with the slider (200 DPI recommended).
-3. **Preview:** Click "👁 Preview First" to inspect the enhanced output before full export.
-4. **Convert & Save:** Click "💾 Convert & Save" to choose your output PDF filename. The enhanced document will open automatically upon completion.
+1. **Add files:** Drop PDFs and photos into the window, or click **Add files**. Reorder them with the arrow buttons.
+2. **Check the preview:** Page through the result. **Page size** is Auto by default; pick a size if Auto guessed wrong, or **Original (no crop)** to keep the whole picture.
+3. **Pick a quality:** Standard (200 DPI) suits most documents.
+4. **Save PDF:** Choose a filename. The document opens when it is done; **Cancel** stops without saving anything.
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+O / Ctrl+S | Add files / Save PDF |
+| Alt+Left / Alt+Right | Previous / next preview page |
+| Alt+Up / Alt+Down, Delete | Reorder / remove the selected files |
+| Esc | Cancel saving |
 
 ---
 

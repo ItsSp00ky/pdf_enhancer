@@ -13,6 +13,13 @@ echo "==========================================="
 echo "       PDF Enhancer - Linux Setup          "
 echo "==========================================="
 
+BUNDLED_BIN="$SCRIPT_DIR/pdf-enhancer"
+
+if [ -f "$BUNDLED_BIN" ]; then
+# Release tarball: the binary carries its own Python, so nothing needs setting up.
+echo "[1/4] Using the bundled binary."
+echo "[2/4] No Python environment needed."
+else
 # 1. Check for Python & Tkinter dependencies on Fedora / Linux
 echo "[1/4] Checking system dependencies..."
 if command -v dnf &>/dev/null; then
@@ -39,10 +46,13 @@ fi
 echo "[2/4] Setting up Python virtual environment..."
 cd "$SCRIPT_DIR"
 
+# The system's Tk draws smooth text; the one in uv's own Python does not.
+if /usr/bin/python3 -c 'import tkinter' &>/dev/null; then
+    export UV_PYTHON=/usr/bin/python3
+fi
 if command -v uv &>/dev/null; then
     echo "Using uv for high-speed environment synchronization..."
     uv sync
-    RUNNER_CMD="uv run --project \"$SCRIPT_DIR\" python \"$SCRIPT_DIR/main.py\""
 else
     echo "uv not found; creating standard virtual environment (.venv)..."
     if [ ! -d ".venv" ]; then
@@ -51,7 +61,7 @@ else
     source .venv/bin/activate
     pip install --upgrade pip
     pip install -r requirements.txt
-    RUNNER_CMD="\"$SCRIPT_DIR/.venv/bin/python\" \"$SCRIPT_DIR/main.py\""
+fi
 fi
 
 # 3. Install desktop launcher and icon
@@ -64,15 +74,15 @@ if [ -f "$SCRIPT_DIR/scanner.png" ]; then
 fi
 
 # Generate CLI launcher script in ~/.local/bin/pdf-enhancer
+if [ -f "$BUNDLED_BIN" ]; then
+    install -m 755 "$BUNDLED_BIN" "$BIN_DIR/pdf-enhancer"
+else
 cat <<EOF > "$BIN_DIR/pdf-enhancer"
 #!/usr/bin/env bash
-if command -v uv &>/dev/null; then
-    exec uv run --project "$SCRIPT_DIR" python "$SCRIPT_DIR/main.py" "\$@"
-else
-    exec "$SCRIPT_DIR/.venv/bin/python" "$SCRIPT_DIR/main.py" "\$@"
-fi
+exec "$SCRIPT_DIR/run_linux.sh" "\$@"
 EOF
 chmod +x "$BIN_DIR/pdf-enhancer"
+fi
 
 # Generate .desktop file
 cat <<EOF > "$APPS_DIR/pdf-enhancer.desktop"
@@ -104,5 +114,7 @@ echo ""
 echo "You can launch it by:"
 echo "  1. Searching 'PDF Enhancer' in your application menu (GNOME / KDE)"
 echo "  2. Running 'pdf-enhancer' in terminal (ensure ~/.local/bin is in PATH)"
-echo "  3. Running './run_linux.sh' from this directory"
+if [ ! -f "$BUNDLED_BIN" ]; then
+    echo "  3. Running './run_linux.sh' from this directory"
+fi
 echo "==========================================="
