@@ -26,10 +26,10 @@ cmake --build build --config Release
 
 ```bash
 # Ubuntu / Debian dependencies
-sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev
+sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev qt6-image-formats-plugins
 
 # Fedora dependencies
-sudo dnf install -y cmake gcc-c++ qt6-qtbase-devel qt6-qtpdf-devel opencv-devel
+sudo dnf install -y cmake gcc-c++ qt6-qtbase-devel qt6-qtpdf-devel opencv-devel qt6-qtimageformats
 
 # Build Release
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -42,13 +42,21 @@ cmake --build build --config Release -j$(nproc)
 ## Architecture
 
 - **`src/main.cpp`**: Qt 6 application entry point.
-- **`src/MainWindow.h / .cpp`**: Main GUI window using Qt 6 Widgets (`QFileDialog`, `QDragEnterEvent`, `QDropEvent`, `QSlider`, `QProgressBar`).
-  - Implements drag-and-drop file ingestion, dynamic DPI resolution updates, and asynchronous previews.
-  - Keeps UI responsive by executing PDF loading, image conversion, and OpenCV enhancement via `QtConcurrent::run`.
-- **`src/DocumentProcessor.h / .cpp`**: Core image processing & geometry pipeline:
-  1. **Page Detection & Deskewing (`processSinglePage`)**: Detects white paper boundaries using contour approximation and Graham convex hull, applying 4-point perspective warp.
-  2. **Adaptive Binarization**: High-contrast adaptive Gaussian thresholding with median noise reduction.
-  3. **PDF Rendering & Generation**: Multi-page PDF rasterization and rendering using `QPdfDocument` and high-res vector output via `QPdfWriter` / `QPainter`.
+- **`src/MainWindow.h / .cpp`**: Two-pane Qt Widgets window: sidebar (file list with page counts, page size, quality, Save PDF, progress, status line) and a live preview with page navigation. Colors come only from `kColors` (light, dark) through one style sheet in `applyTheme()`; icons are line drawings in `kIcons`. Messages go to the status line, not popups.
+  - Workers (`QThreadPool`, `QtConcurrent`) get snapshots of the settings and never touch widgets; results come back with `QMetaObject::invokeMethod(..., Qt::QueuedConnection)`. One preview renders at a time and the newest request wins.
+  - Control state is derived in `refresh()`, not by ad-hoc `setEnabled` calls.
+- **`src/DocumentProcessor.h / .cpp`**: the pipeline, without UI (built as `pdf_enhancer_engine`, shared with the tests):
+  1. `countPages` / `loadPage`: one page at a time (multi-frame TIFF = several pages). Input problems throw `SourceError` with a message for the user that names the file. PDF pages render at no more than 50 megapixels.
+  2. `findPageQuad`: HSV paper mask, open/close, largest region, holes filled, a 15 px opening cuts thin bridges to bright things beside the sheet (desk mats); 4 corners, >15% of the frame, not reaching two frame corners.
+  3. `processPage`: `page_shape::pageAspect` recovers the true proportions (issue #16: never size the page from the photographed edges). Auto snaps to A4/Letter/Legal unless the sheet touches the photo's edge; a chosen size fills the page only for a sheet within 8% of its shape, otherwise margins. Undetected pages are fitted, never stretched; PDF pages keep their size. Then adaptive threshold + median.
+  4. `convert`: writes to a `.part` file beside the target and renames it into place, so a failure or cancel never damages an existing file; refuses to overwrite a source, also through links.
+- **`src/PageShape.h`**: geometry only, no Qt/OpenCV.
+
+## Tests
+
+`ctest --test-dir build --output-on-failure` (needs no display). `PDFE_SAMPLE=/path/to/photos.pdf build/engine_test` also checks a real PDF of A4 photos.
+
+The Python version on `main` has the same pipeline; keep the two in step.
 
 ## Conventions
 

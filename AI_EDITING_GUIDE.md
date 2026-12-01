@@ -22,7 +22,7 @@ This file helps future AI/code assistants edit this project safely and consisten
 
 ## High-Risk Areas
 
-- `processSinglePage()` in `DocumentProcessor.cpp`
+- `findPageQuad()` and `processPage()` in `DocumentProcessor.cpp`, and `PageShape.h`
   - Changes here directly affect output quality.
   - Do not alter thresholds/constants unless intentionally tuning quality.
 - PDF load/save methods
@@ -36,7 +36,7 @@ This file helps future AI/code assistants edit this project safely and consisten
 - Keep function signatures stable unless necessary.
 - Do not mix UI code into `DocumentProcessor.*`.
 - Keep ASCII text in source/docs unless there is a strong reason.
-- After C++ edits, run configure + build before finalizing.
+- After C++ edits, run configure + build + `ctest` before finalizing.
 
 ## Build/Environment Notes (Windows)
 

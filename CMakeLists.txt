@@ -12,16 +12,23 @@ if(MSVC AND MSVC_VERSION GREATER_EQUAL 1940 AND NOT DEFINED OpenCV_RUNTIME)
     set(OpenCV_RUNTIME vc16 CACHE STRING "Force OpenCV runtime for prebuilt package" FORCE)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Pdf Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Pdf Concurrent)
 find_package(OpenCV REQUIRED)
+
+# The pipeline without a user interface: shared by the app and the tests.
+add_library(pdf_enhancer_engine STATIC
+    src/PageShape.h
+    src/DocumentProcessor.h
+    src/DocumentProcessor.cpp
+)
+target_include_directories(pdf_enhancer_engine PUBLIC ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(pdf_enhancer_engine PUBLIC Qt6::Core Qt6::Gui Qt6::Pdf ${OpenCV_LIBS})
 
 # WIN32 hides the console/terminal window on Windows
 add_executable(pdf_enhancer_cpp WIN32
     src/main.cpp
     src/MainWindow.h
     src/MainWindow.cpp
-    src/DocumentProcessor.h
-    src/DocumentProcessor.cpp
 )
 
 # Embed Windows app icon into the .exe
@@ -31,14 +38,17 @@ if(WIN32)
     target_sources(pdf_enhancer_cpp PRIVATE "${APP_ICON_RESOURCE}")
 endif()
 
-target_include_directories(pdf_enhancer_cpp PRIVATE ${OpenCV_INCLUDE_DIRS})
-
 target_link_libraries(pdf_enhancer_cpp PRIVATE
-    Qt6::Core
-    Qt6::Gui
+    pdf_enhancer_engine
     Qt6::Widgets
-    Qt6::PrintSupport
-    Qt6::Pdf
     Qt6::Concurrent
-    ${OpenCV_LIBS}
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(page_shape_test tests/page_shape_test.cpp)
+    add_test(NAME page_shape COMMAND page_shape_test)
+    add_executable(engine_test tests/engine_test.cpp)
+    target_link_libraries(engine_test PRIVATE pdf_enhancer_engine)
+    add_test(NAME engine COMMAND engine_test)
+endif()
