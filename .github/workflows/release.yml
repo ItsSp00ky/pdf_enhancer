@@ -1,5 +1,6 @@
 name: Build & Release
 
+# Push a tag such as v2.1 (or run it by hand with a tag name) to build and publish a release.
 on:
   push:
     tags:
@@ -7,26 +8,23 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v2.0.0)'
-        required: false
-        default: 'v2.0.0'
+        description: 'Release tag, such as v2.1'
+        required: true
 
 permissions:
   contents: write
+
+env:
+  VERSION: ${{ github.event.inputs.tag_name || github.ref_name }}
 
 jobs:
   build-windows:
     name: Build Windows Release
     runs-on: windows-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup CMake
-        uses: jwlawson/actions-setup-cmake@v2
-
-      - name: Setup Qt 6
-        uses: jurplel/install-qt-action@v4
+      - uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.3"
           host: "windows"
@@ -34,143 +32,88 @@ jobs:
           arch: "win64_msvc2022_64"
           modules: "qtpdf qtimageformats"
 
-      - name: Ensure Qt6_DIR is set
+      - name: Install OpenCV
         shell: powershell
-        run: |
-          if (-not $env:Qt6_DIR) {
-            $qmake = Get-Command qmake.exe -ErrorAction SilentlyContinue
-            if (-not $qmake) {
-              $qmakeEntry = Get-ChildItem -Path 'C:\Qt' -Filter 'qmake.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-              if ($qmakeEntry) { $qmake = $qmakeEntry }
-            }
-            if (-not $qmake) {
-              Write-Host "Could not auto-detect qmake/Qt installation location. Listing C:\Qt for debugging:"
-              Get-ChildItem -Path C:\Qt -Force -ErrorAction SilentlyContinue | Select-Object -First 50
-              Write-Error "Qt install not found. Ensure the installer placed Qt under C:\Qt or set Qt6_DIR manually."
-              exit 1
-            }
-            $qtRoot = Split-Path $qmake.Path -Parent | Split-Path -Parent
-            Write-Host "Detected Qt6_DIR = $qtRoot"
-            echo "Qt6_DIR=$qtRoot" >> $env:GITHUB_ENV
-          } else {
-            Write-Host "Qt6_DIR already set to $env:Qt6_DIR"
-          }
+        run: choco install opencv --yes
 
-      - name: Setup OpenCV
+      - name: Build and test
         shell: powershell
         run: |
-          choco install opencv --yes
-          echo "OpenCV_DIR=C:/tools/opencv/build" >> $env:GITHUB_ENV
-          echo "OPENCV_BIN=C:/tools/opencv/build/x64/vc16/bin" >> $env:GITHUB_ENV
-
-      - name: Configure CMake
-        shell: powershell
-        run: |
-          if (-not $env:Qt6_DIR) { Write-Host "Qt6_DIR not set yet (will try to auto-detect)"; }
-          cmake -S . -B build -DQt6_DIR="$env:Qt6_DIR" -DOpenCV_DIR="$env:OpenCV_DIR"
-
-      - name: Build C++ Release Binary
-        shell: powershell
-        run: |
+          cmake -S . -B build -DOpenCV_DIR="C:/tools/opencv/build"
           cmake --build build --config Release
+          $env:PATH = "C:/tools/opencv/build/x64/vc16/bin;$env:PATH"
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - name: Deploy Qt & OpenCV Runtime Files
+      - name: Package
         shell: powershell
         run: |
-          if (-not $env:Qt6_DIR) { Write-Error "Qt6_DIR is empty. Cannot run windeployqt."; exit 1 }
-          $windeployqt = Join-Path $env:Qt6_DIR "bin\windeployqt.exe"
-          if (-not (Test-Path $windeployqt)) { Write-Error "windeployqt not found at $windeployqt"; exit 1 }
-          & $windeployqt --release --no-translations .\build\Release\pdf_enhancer_cpp.exe
+          # The program with every DLL it needs; the .exe alone does not start.
+          $dir = "PDF_Enhancer_$env:VERSION"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item build/Release/pdf_enhancer_cpp.exe "$dir/PDF_Enhancer.exe"
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations "$dir/PDF_Enhancer.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item (Get-ChildItem C:/tools/opencv/build/x64/vc16/bin -Filter "opencv_world*.dll" | Where-Object { $_.Name -notmatch 'd\.dll$' } | Select-Object -First 1).FullName $dir
+          Copy-Item scanner.png, scanner.ico, README.md, LICENSE $dir
+          New-Item -ItemType Directory release-assets | Out-Null
+          Compress-Archive -Path $dir -DestinationPath "release-assets/PDF_Enhancer_${env:VERSION}_Windows_x64.zip"
 
-          if (-not $env:OPENCV_BIN) { Write-Host "OPENCV_BIN is not set; attempting default path"; }
-          $opencvBin = $env:OPENCV_BIN
-          if (-not $opencvBin) { $opencvBin = "C:/tools/opencv/build/x64/vc16/bin" }
-          $opencvDll = Get-ChildItem -Path $opencvBin -Filter "opencv_world*.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($opencvDll) {
-            Copy-Item $opencvDll.FullName .\build\Release\ -Force
-          } else {
-            Write-Host "opencv_world*.dll not found in $opencvBin; continuing without copying OpenCV DLL."
-          }
-          mkdir -Force release-assets
-          Copy-Item .\build\Release\pdf_enhancer_cpp.exe release-assets\PDF_Enhancer_v2.0_Windows.exe -Force
-          Compress-Archive -Path .\build\Release\* -DestinationPath release-assets\PDF_Enhancer_v2.0_Windows_x64.zip
-
-      - name: Upload Windows Release Asset
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: windows-release
-          path: |
-            release-assets/PDF_Enhancer_v2.0_Windows_x64.zip
-            release-assets/PDF_Enhancer_v2.0_Windows.exe
+          path: release-assets/
 
   build-linux:
-    name: Build Linux Release (x86_64)
-    runs-on: ubuntu-latest
+    name: Build Linux Release (Ubuntu 24.04, x86_64)
+    # The binary uses the system's Qt and OpenCV, so it runs on the Ubuntu release it was built on.
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install system build dependencies (Qt6, OpenCV, CMake, GCC)
+      - name: Install Qt 6, OpenCV, CMake
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ qt6-base-dev qt6-pdf-dev libopencv-dev
 
-      - name: Configure CMake
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build C++ Linux Binary
-        run: cmake --build build --config Release -j$(nproc)
-
-      - name: Run tests
-        run: ctest --test-dir build --output-on-failure
-
-      - name: Package Linux & Fedora Release Tarballs
+      - name: Build and test
         run: |
-          mkdir -p release-assets/pdf-enhancer-linux
-          cp build/pdf_enhancer_cpp release-assets/pdf-enhancer-linux/pdf-enhancer
-          cp scanner.png release-assets/pdf-enhancer-linux/
-          cp README.md LICENSE release-assets/pdf-enhancer-linux/
-          chmod +x release-assets/pdf-enhancer-linux/pdf-enhancer
-          
-          cd release-assets
-          tar -czf PDF_Enhancer_v2.0_Linux_x86_64.tar.gz pdf-enhancer-linux/
-          cp PDF_Enhancer_v2.0_Linux_x86_64.tar.gz PDF_Enhancer_v2.0_Linux_Fedora_x86_64.tar.gz
-          cp pdf-enhancer-linux/pdf-enhancer PDF_Enhancer_v2.0_Linux_x86_64
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j$(nproc)
+          ctest --test-dir build --output-on-failure
 
-      - name: Upload Linux Release Asset
-        uses: actions/upload-artifact@v4
+      - name: Package
+        run: |
+          dir=pdf-enhancer-linux
+          mkdir -p $dir release-assets
+          install -m 755 build/pdf_enhancer_cpp $dir/pdf-enhancer
+          cp scanner.png README.md LICENSE $dir/
+          cat > $dir/REQUIREMENTS.txt <<'TXT'
+          Built for Ubuntu 24.04 (x86_64). It uses the system's Qt 6 and OpenCV:
+
+            sudo apt install libqt6widgets6t64 libqt6pdf6 libopencv-imgproc406t64 qt6-image-formats-plugins
+
+          Other distributions: build from source (see README.md).
+          TXT
+          tar -czf "release-assets/PDF_Enhancer_${VERSION}_Linux_Ubuntu-24.04_x86_64.tar.gz" $dir
+
+      - uses: actions/upload-artifact@v4
         with:
           name: linux-release
-          path: |
-            release-assets/PDF_Enhancer_v2.0_Linux_x86_64.tar.gz
-            release-assets/PDF_Enhancer_v2.0_Linux_Fedora_x86_64.tar.gz
-            release-assets/PDF_Enhancer_v2.0_Linux_x86_64
+          path: release-assets/
 
   publish-release:
     name: Publish GitHub Release
     needs: [build-windows, build-linux]
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Download Windows Artifact
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: windows-release
           path: release-files
+          merge-multiple: true
 
-      - name: Download Linux Artifact
-        uses: actions/download-artifact@v4
+      - uses: softprops/action-gh-release@v2
         with:
-          name: linux-release
-          path: release-files
-
-      - name: Create / Update GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            release-files/PDF_Enhancer_v2.0_Windows_x64.zip
-            release-files/PDF_Enhancer_v2.0_Linux_x86_64.tar.gz
-            release-files/PDF_Enhancer_v2.0_Linux_Fedora_x86_64.tar.gz
-            release-files/PDF_Enhancer_v2.0_Linux_x86_64
+          files: release-files/*
           generate_release_notes: true
-          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          tag_name: ${{ env.VERSION }}
